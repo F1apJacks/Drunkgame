@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#141c19" />
+  <title>🍻 NOMI-CARD | 宴会テーブルTCG</title>
+  <!-- Playful & Artisanal Web Fonts (Google Fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Kaisei+Decol:wght@500;700&family=Reggae+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="tabletop-mat">
+  <div id="floating-reactions" aria-hidden="true"></div>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="top-header">
+      <div class="brand">
+        <span class="brand-gem" aria-hidden="true">◆</span>
+        <div>
+          <h1>NOMI-CARD</h1>
+          <span class="brand-sub">宴会フォトTCG リアルタイム対戦</span>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span id="conn-badge" class="pill pill-muted">未接続</span>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: HOME -->
+    <main id="screen-home" class="screen active">
+      <section class="parchment-panel hero-card">
+        <div class="privacy-ribbon">
+          🔒 <strong>プライバシー保護</strong>：写真はスマホ内で解析＆EXIF削除。外部AIへ画像送信ゼロ・ルーム解散で即消滅。
+        </div>
+
+        <div class="hero-fan-deco" aria-hidden="true">
+          <div class="deco-card d1"><span>🍺</span></div>
+          <div class="deco-card d2"><span>⚔️</span></div>
+          <div class="deco-card d3"><span>🐱</span></div>
+        </div>
+
+        <h2 class="display-title">手元の写真で<br><span class="gold-text">怪しいカード</span>を錬成せよ</h2>
+        <p class="hero-desc">
+          みんなで何枚でもカードを作って共通プールへ。<br>
+          シャッフルして手札に配られたカードで <strong>HP 20</strong> を削り合おう！
+        </p>
+
+        <div class="form-group">
+          <label for="input-name">プレイヤー名</label>
+          <input id="input-name" type="text" maxlength="14" placeholder="例：タロウ、幹事、酔拳マスター" autocomplete="off" />
+        </div>
+
+        <div id="passcode-group" class="form-group hidden">
+          <label for="input-passcode">🔑 合言葉（身内専用ゲート）</label>
+          <input id="input-passcode" type="text" maxlength="32" placeholder="幹事に聞いた合言葉を入力" autocomplete="off" />
+        </div>
+
+        <div class="btn-stack">
+          <button id="btn-create-room" class="btn btn-gold btn-lg">✦ 卓を立てる（幹事）</button>
+          <button id="btn-quick-solo" class="btn btn-emerald btn-lg">⚡ 1人で今すぐ試す（CPU卓）</button>
+        </div>
+
+        <div class="brass-divider"><span>または卓コードで合流</span></div>
+
+        <div class="join-row">
+          <input id="input-room-code" type="text" maxlength="8" placeholder="6桁コード" autocomplete="off" />
+          <button id="btn-join-room" class="btn btn-outline">参加</button>
+        </div>
+      </section>
+
+      <section class="studio-panel info-mini">
+        <h3>📖 かんたん公式ルール</h3>
+        <ul>
+          <li><strong>HP 20・手札3枚</strong>：全員のカードを混ぜてランダム配布（使うと山札から補充）。</li>
+          <li><strong>4ステータス（1〜10）</strong>：<strong>ATK</strong>攻撃・<strong>DEF</strong>硬さ（半分だけ軽減）・<strong>SPD</strong>速さ・<strong>🍺酔い</strong>（同速先攻＆8以上でベロベロ暴発！）。</li>
+          <li><strong>安全設計</strong>：写真は端末内解析・EXIF削除・DB保存ゼロ（30分無操作で自動消滅）。</li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- SCREEN 2: LOBBY & CARD STUDIO -->
+    <main id="screen-lobby" class="screen">
+      <!-- Room Header -->
+      <section class="studio-panel room-bar">
+        <div class="room-code-wrap">
+          <span class="label-sm">テーブルコード（6桁）</span>
+          <div class="room-code-big" id="lobby-room-code">------</div>
+        </div>
+        <div class="room-bar-actions">
+          <button id="btn-toggle-lock" class="btn btn-sm btn-outline hidden" title="新規入室を締切る">🔓 開放中</button>
+          <button id="btn-toggle-qr" class="btn btn-sm btn-outline">📱 QR招待</button>
+          <button id="btn-leave-room" class="btn btn-sm btn-ghost">離席</button>
+        </div>
+      </section>
+
+      <section id="qr-drawer" class="studio-panel qr-drawer hidden">
+        <div class="qr-layout">
+          <div id="lobby-qr-box" class="qr-box"></div>
+          <div class="qr-info">
+            <p class="qr-title">同じWi-Fiのスマホで読み取り</p>
+            <code id="lobby-join-url" class="join-url">http://...</code>
+            <button id="btn-copy-url" class="btn btn-sm btn-gold">📋 URLコピー</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card Alchemy Forge (Instant Multi-Photo Batch Mode!) -->
+      <section class="studio-panel forge-panel">
+        <div class="panel-head">
+          <h3><span class="gold-gem">◆</span> 高速カード錬成 <span id="my-card-count" class="pill pill-gold">自分 0枚</span></h3>
+          <span id="ai-status-badge" class="pill pill-privacy">🔒 端末内解析（爆速）</span>
+        </div>
+
+        <div class="filter-bar top-filter-bar">
+          <span class="filter-label">保護加工：</span>
+          <button class="chip filter-btn active" data-filter="pixel">👾 ドット絵</button>
+          <button class="chip filter-btn" data-filter="poster">🎨 ポスター</button>
+          <button class="chip filter-btn" data-filter="silhouette">🕶️ 影絵</button>
+          <button class="chip filter-btn" data-filter="original">🖼️ そのまま</button>
+        </div>
+
+        <div class="upload-area">
+          <label for="file-photo" class="upload-dropzone">
+            <span class="upload-icon">📷⚡</span>
+            <span><strong>写真を選んで一気にカード化（複数選択OK！）</strong></span>
+            <span class="upload-sub">カメラロールから何枚でもまとめて選択 → 即プールに追加</span>
+          </label>
+          <input id="file-photo" type="file" accept="image/*" multiple class="sr-only" />
+        </div>
+
+        <!-- Batch Progress Indicator -->
+        <div id="batch-progress" class="batch-progress hidden">
+          <div class="batch-progress-text" id="batch-progress-text">⚡ 一括錬成中…</div>
+          <div class="hp-bar-bg"><div id="batch-progress-fill" class="hp-bar-fill" style="width:0%"></div></div>
+        </div>
+
+        <div class="sample-row">
+          <span class="sample-label">ワンタップ即追加：</span>
+          <button class="chip sample-btn" data-sample="beer">🍺 生ビール</button>
+          <button class="chip sample-btn" data-sample="cat">🐱 ネコ</button>
+          <button class="chip sample-btn" data-sample="night">🌃 夜景</button>
+          <button class="chip sample-btn" data-sample="person">😎 人物</button>
+          <button id="btn-sample-all" class="chip chip-gold">⚡ 4枚まとめて追加</button>
+        </div>
+
+        <label class="detail-mode-toggle">
+          <input id="chk-detail-mode" type="checkbox" />
+          <span>🎨 1枚ずつプレビュー＆名前入力してこだわる（詳細モード）</span>
+        </label>
+
+        <!-- Optional Single-Card Preview Studio (shown only when Detail Mode is ON) -->
+        <div id="forge-editor" class="forge-editor hidden">
+          <div class="studio-stage">
+            <div id="live-card-stage" class="live-card-stage"></div>
+          </div>
+
+          <div class="analysis-strip">
+            <div id="analysis-tags" class="tag-list"></div>
+            <div id="analysis-meters" class="mini-meters"></div>
+          </div>
+
+          <div class="hint-row">
+            <input id="input-card-hint" type="text" maxlength="14" placeholder="任意：ひとこと名（例: 先輩の笑顔、生中）" />
+            <button id="btn-generate-card" class="btn btn-gold">✦ プールに追加！</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Shared Card Pool -->
+      <section class="studio-panel">
+        <div class="panel-head">
+          <h3><span class="gold-gem">◆</span> みんなのカードプール <span id="pool-total-pill" class="pill pill-gold">合計 0枚</span></h3>
+          <span class="label-sm">初期手札3枚＋残りは山札</span>
+        </div>
+        <div id="my-deck-grid" class="pool-carousel">
+          <div class="empty-hint">まだカードがありません。好きな写真をどんどん錬成しよう！</div>
+        </div>
+      </section>
+
+      <!-- Participants -->
+      <section class="studio-panel">
+        <div class="panel-head">
+          <h3><span class="gold-gem">◆</span> 着席メンバー <span id="player-count-pill" class="pill pill-muted">1 / 12</span></h3>
+          <button id="btn-add-bot" class="btn btn-sm btn-outline hidden">🤖 CPUを着席</button>
+        </div>
+        <div id="lobby-players-list" class="player-list"></div>
+
+        <div class="lobby-footer-actions">
+          <button id="btn-toggle-ready" class="btn btn-emerald btn-lg">🙌 準備OKにする</button>
+          <button id="btn-start-battle" class="btn btn-gold btn-lg hidden">🔥 配札してバトル開始！</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- SCREEN 3: MOBILE-FIRST TABLETOP BATTLEFIELD -->
+    <main id="screen-battle" class="screen battle-viewport">
+      <!-- 1. TOP BAR: Compact Multi-Player Opponent Strip + Log Toggle -->
+      <div class="bf-top-row">
+        <div id="arena-opponents" class="opp-strip" aria-label="対戦相手一覧"></div>
+        <button id="btn-open-log" class="btn-log-toggle" title="バトルログ">📜 ログ</button>
+      </div>
+
+      <!-- 2. UPPER FIELD: Opponent Played Cards (Dashed Slots) -->
+      <section class="bf-opp-field">
+        <div id="opp-field-slots" class="opp-field-slots"></div>
+      </section>
+
+      <!-- 3. CENTER BRASS RULE & TURN / PHASE / ACTION PILL -->
+      <section class="bf-center-divider">
+        <div class="bf-brass-line" aria-hidden="true"></div>
+        <div class="bf-center-pill">
+          <span class="bf-round-tag"><span class="gold-gem">◆</span> R<strong id="battle-round-num">1</strong></span>
+          <span class="bf-pill-sep"></span>
+          <span id="stage-banner" class="bf-phase-text">手札から選ぼう</span>
+          <button id="btn-play-card" class="btn-pill-play hidden">⚔️ 出す</button>
+        </div>
+      </section>
+
+      <!-- 4. LOWER FIELD: My Play Slot + Selected Card 1-Line Effect -->
+      <section class="bf-my-field">
+        <div class="bf-my-field-inner">
+          <div class="bf-side-counter" id="deck-stack-box">
+            <div class="mini-deck-pile"><span id="battle-deck-num">0</span></div>
+            <span class="pile-label">山札</span>
+          </div>
+
+          <div id="my-play-slot" class="my-play-slot" title="タップして場に出す">
+            <span class="slot-placeholder">ここに<br>カードを出す</span>
+          </div>
+
+          <div class="bf-effect-callout">
+            <div id="target-indicator" class="bf-target-chip">🎯 狙う：自動</div>
+            <div id="selected-effect-text" class="bf-effect-line">カードをタップして選択</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. BOTTOM FOOTER: Compact Player HUD + Fanned Mini-Card Hand -->
+      <section class="bf-bottom-row">
+        <div class="bf-player-hud-row">
+          <div id="my-seat-bar" class="player-hud-capsule"></div>
+          <div class="mini-react-strip">
+            <button class="react-btn" data-emoji="🍻">🍻</button>
+            <button class="react-btn" data-emoji="😂">😂</button>
+            <button class="react-btn" data-emoji="😱">😱</button>
+            <button class="react-btn" data-emoji="🔥">🔥</button>
+          </div>
+        </div>
+        <div class="hand-fan-wrap">
+          <div id="battle-hand" class="hand-fan-stage"></div>
+          <div class="palm-vignette" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE-OVER BATTLE LOG DRAWER (Closed by default on mobile) -->
+      <aside id="battle-log-drawer" class="log-drawer hidden">
+        <div class="log-drawer-head">
+          <span><span class="gold-gem">◆</span> バトルログ</span>
+          <button id="btn-close-log" class="btn btn-sm btn-ghost">✕</button>
+        </div>
+        <div id="battle-log" class="battle-log"></div>
+      </aside>
+    </main>
+
+    <!-- OVERLAY: CARD DETAIL INSPECT MODAL (🔍) -->
+    <div id="card-inspect-modal" class="modal-backdrop hidden">
+      <div class="inspect-modal-inner">
+        <div id="inspect-card-host" class="inspect-card-host"></div>
+        <button id="btn-close-inspect" class="btn btn-gold btn-sm">閉じる</button>
+      </div>
+    </div>
+
+    <!-- OVERLAY: RESULT -->
+    <div id="result-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="trophy">🏆</div>
+        <h2 id="result-winner-title" class="display-title">勝者！</h2>
+        <p id="result-subtitle" class="result-sub">乾杯！！次の勝負にいこう！</p>
+        <div id="result-mvp-wrap" class="mvp-wrap"></div>
+        <div class="btn-stack">
+          <button id="btn-rematch" class="btn btn-gold btn-lg hidden">🔄 もう一戦！（ロビーに戻る）</button>
+          <p id="result-wait-host" class="label-sm hidden">幹事が次の卓を準備するのを待っています…</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/qrcode.js"></script>
+  <script src="/analyzer.js"></script>
+  <script src="/cardEngine.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
