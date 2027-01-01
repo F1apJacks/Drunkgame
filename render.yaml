@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: nomi-card-battle
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python3 server.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      # 身内専用にしたい場合は Render のダッシュボードで APP_PASSCODE に合言葉を設定してください
+      # - key: APP_PASSCODE
+      #   value: "nomikai2027"
